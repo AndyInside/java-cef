@@ -12,126 +12,104 @@ LifeSpanHandler::LifeSpanHandler(JNIEnv* env, jobject handler)
     : handle_(env, handler) {}
 
 // TODO(JCEF): Expose all parameters.
-bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
-                                    CefRefPtr<CefFrame> frame,
-                                    int popup_id,
-                                    const CefString& target_url,
-                                    const CefString& target_frame_name,
-                                    WindowOpenDisposition target_disposition,
-                                    bool user_gesture,
-                                    const CefPopupFeatures& popupFeatures,
-                                    CefWindowInfo& windowInfo,
-                                    CefRefPtr<CefClient>& client,
-                                    CefBrowserSettings& settings,
-                                    CefRefPtr<CefDictionaryValue>& extra_info,
-                                    bool* no_javascript_access) {
-  fprintf(stderr, "JCEF: OnBeforePopup raised\n");
-    
-    if (browser->GetHost()->IsWindowRenderingDisabled()) {
-    // Cancel popups in off-screen rendering mode.
-    return true;
-  }
+bool LifeSpanHandler::OnBeforePopup(
+    CefRefPtr<CefBrowser> browser,
+    CefRefPtr<CefFrame> frame,
+    int popup_id,
+    const CefString& target_url,
+    const CefString& target_frame_name,
+    WindowOpenDisposition target_disposition,
+    bool user_gesture,
+    const CefPopupFeatures& popupFeatures,
+    CefWindowInfo& windowInfo,
+    CefRefPtr<CefClient>& client,
+    CefBrowserSettings& settings,
+    CefRefPtr<CefDictionaryValue>& extra_info,
+    bool* no_javascript_access) {
 
-  ScopedJNIEnv env;
-  if (!env)
-    return false;
+    JNIEnv* env = GetJNIEnv();
+    if (env == nullptr || handle_ == nullptr) return false;
 
-  ScopedJNIBrowser jbrowser(env, browser);
-  ScopedJNIFrame jframe(env, frame);
-  jframe.SetTemporary();
-  ScopedJNIString jtargetUrl(env, target_url);
-  ScopedJNIString jtargetFrameName(env, target_frame_name);
-  //jboolean jreturn = JNI_FALSE;
+    jint jwidth  = (popupFeatures.widthSet  && popupFeatures.width  > 0)
+                       ? popupFeatures.width  : 900;
+    jint jheight = (popupFeatures.heightSet && popupFeatures.height > 0)
+                       ? popupFeatures.height : 650;
 
+    jclass cls = env->GetObjectClass(handle_);
+    if (cls == nullptr) return false;
 
-//
-    fprintf(stderr, "JCEF: OnBeforePopup raised 2\n");
-jint jwidth = (popupFeatures.widthSet && popupFeatures.width > 0) ? popupFeatures.width : 900;
-jint jheight = (popupFeatures.heightSet && popupFeatures.height > 0) ? popupFeatures.height : 650;
-jobject jcanvas = nullptr;
-    //
+    jmethodID mid = env->GetMethodID(
+        cls,
+        "onBeforePopupWindow",
+        "(Lorg/cef/browser/CefBrowser;"
+        "Lorg/cef/browser/CefFrame;"
+        "Ljava/lang/String;"
+        "Ljava/lang/String;II)J");
+    env->DeleteLocalRef(cls);
 
-    
-  /*JNI_CALL_METHOD(env, handle_, "onBeforePopup",
-                  "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
-                  "CefFrame;Ljava/lang/String;Ljava/lang/String;)Z",
-                  Boolean, jreturn, jbrowser.get(), jframe.get(),
-                  jtargetUrl.get(), jtargetFrameName.get());
-*/
+    if (mid == nullptr) {
+        fprintf(stderr, "JCEF: onBeforePopupWindow not found\n");
+        return false;
+    }
 
-    //
-    fprintf(stderr, "JCEF: OnBeforePopup raised 3\n");
-jclass cls = env->GetObjectClass(handle_);
-if (cls != nullptr) {
-  jmethodID mid = env->GetMethodID(
-      cls, "onBeforePopupWindow",
-      "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
-      "CefFrame;Ljava/lang/String;Ljava/lang/String;II)Ljava/awt/Canvas;");
-  env->DeleteLocalRef(cls);
-fprintf(stderr, "JCEF: OnBeforePopup raised 5\n");
-  if (mid != nullptr) {
-      fprintf(stderr, "JCEF: OnBeforePopup raised 6\n");
-    jcanvas = env->CallObjectMethod(handle_, mid, jbrowser.get(), jframe.get(),
-                                    jtargetUrl.get(), jtargetFrameName.get(),
-                                    jwidth, jheight);
-  } else {
-    fprintf(stderr, "JCEF: onBeforePopupWindow method not found on handler\n");
-  }
+    jlong nativeHandle = env->CallLongMethod(
+        handle_, mid, jbrowser.get(), jframe.get(),
+        jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
 
-  if (env->ExceptionCheck()) {
-    env->ExceptionDescribe();
-    env->ExceptionClear();
-  }
-}
-    
-if (jcanvas != nullptr) {
-  CefRect rect(0, 0, jwidth, jheight);
-#if defined(OS_WIN)
-  CefWindowHandle parent = GetHwndOfCanvas(jcanvas, env);
-  if (parent != nullptr) {
-    windowInfo.SetAsChild(parent, rect);
-  }
-#elif defined(OS_LINUX)
-  CefWindowHandle parent = GetDrawableOfCanvas(jcanvas, env);
-  if (parent != 0) {
-    windowInfo.SetAsChild(parent, rect);
-  }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        return false;
+    }
+
+    if (nativeHandle == 0) {
+        fprintf(stderr, "JCEF: onBeforePopupWindow returned 0 handle\n");
+        return false;
+    }
+
+#if defined(OS_LINUX)
+    const char* wayland    = getenv("WAYLAND_DISPLAY");
+    const char* xdgSession = getenv("XDG_SESSION_TYPE");
+    if ((wayland && wayland[0] != '\0') ||
+        (xdgSession && strcmp(xdgSession, "wayland") == 0)) {
+        fprintf(stderr,
+                "JCEF: Wayland detected; SetAsChild may fail. "
+                "Force X11 backend (GDK_BACKEND=x11).\n");
+    }
 #endif
-  env->DeleteLocalRef(jcanvas);
 
-  if (no_javascript_access) {
-    *no_javascript_access = false;
-  }
-}
-    
-    //
-  //return (jreturn != JNI_FALSE);
-        return true;
+    CefRect rect(0, 0, jwidth, jheight);
+    windowInfo.SetAsChild(static_cast<CefWindowHandle>(nativeHandle), rect);
+
+    if (no_javascript_access) *no_javascript_access = false;
+    return false;
 }
 
 void LifeSpanHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
-  ScopedJNIEnv env;
-  if (!env || jbrowsers_.empty())
-    return;
+    // ... существующий код ...
 
-  util::AddCefBrowser(browser);
+    JNIEnv* env = GetJNIEnv();
+    if (env == nullptr || handle_ == nullptr) return;
 
-  jobject jbrowser = jbrowsers_.front();
-  jbrowsers_.pop_front();
+    jclass cls = env->GetObjectClass(handle_);
+    if (cls == nullptr) return;
 
-  CefRefPtr<ClientHandler> client =
-      (ClientHandler*)browser->GetHost()->GetClient().get();
-  client->OnAfterCreated();
+    jmethodID mid = env->GetMethodID(
+        cls, "onAfterCreatedPopup",
+        "(Lorg/cef/browser/CefBrowser;J)V");
 
-  // Add a reference to |browser| that will be released in
-  // LifeSpanHandler::OnBeforeClose.
-  if (SetCefForJNIObject(env, jbrowser, browser.get(), "CefBrowser")) {
-    JNI_CALL_VOID_METHOD(env, handle_, "onAfterCreated",
-                         "(Lorg/cef/browser/CefBrowser;)V", jbrowser);
-  }
+    if (mid != nullptr) {
+        CefWindowHandle nativeWindow = browser->GetHost()->GetWindowHandle();
+        env->CallVoidMethod(handle_, mid, jbrowser.get(),
+                            static_cast<jlong>(nativeWindow));
+    }
 
-  // Release the global ref added in CefBrowser_N::create.
-  env->DeleteGlobalRef(jbrowser);
+    env->DeleteLocalRef(cls);
+
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+    }
 }
 
 bool LifeSpanHandler::DoClose(CefRefPtr<CefBrowser> browser) {
