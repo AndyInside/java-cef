@@ -32,4 +32,13 @@ public abstract class CefLifeSpanHandlerAdapter implements CefLifeSpanHandler {
 
     @Override
     public void onBeforeClose(CefBrowser browser) {}
+
+    public long onBeforePopupWindow(CefBrowser browser, CefFrame frame,
+                                    String targetUrl, String targetFrameName,
+                                    int width, int height) {
+        return 0L;
+    }
+
+    public void onAfterCreatedPopup(CefBrowser popupBrowser, long nativeHandle) {}
+
 }
