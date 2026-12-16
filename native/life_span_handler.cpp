@@ -64,15 +64,22 @@ JNI_CALL_METHOD(env, handle_, "onBeforePopupWindow",
                 jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
 
 if (jcanvas != nullptr) {
-  CefWindowHandle parent_handle = GetWindowHandle(env, jcanvas);
+  CefRect rect(0, 0, jwidth, jheight);
+#if defined(OS_WIN)
+  CefWindowHandle parent = GetHwndOfCanvas(jcanvas, env);
+  if (parent != nullptr) {
+    windowInfo.SetAsChild(parent, rect);
+  }
+#elif defined(OS_LINUX)
+  CefWindowHandle parent = GetDrawableOfCanvas(jcanvas, env);
+  if (parent != 0) {
+    windowInfo.SetAsChild(parent, rect);
+  }
+#endif
   env->DeleteLocalRef(jcanvas);
 
-  if (parent_handle != kNullWindowHandle) {
-    CefRect rect(0, 0, jwidth, jheight);
-    windowInfo.SetAsChild(parent_handle, rect);
-    if (no_javascript_access) {
-      *no_javascript_access = false;
-    }
+  if (no_javascript_access) {
+    *no_javascript_access = false;
   }
 }
     
