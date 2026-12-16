@@ -25,7 +25,9 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
                                     CefBrowserSettings& settings,
                                     CefRefPtr<CefDictionaryValue>& extra_info,
                                     bool* no_javascript_access) {
-  if (browser->GetHost()->IsWindowRenderingDisabled()) {
+  fprintf(stderr, "JCEF: OnBeforePopup raised\n");
+    
+    if (browser->GetHost()->IsWindowRenderingDisabled()) {
     // Cancel popups in off-screen rendering mode.
     return true;
   }
@@ -43,6 +45,7 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
 
 
 //
+    fprintf(stderr, "JCEF: OnBeforePopup raised 2\n");
 jint jwidth = (popupFeatures.widthSet && popupFeatures.width > 0) ? popupFeatures.width : 900;
 jint jheight = (popupFeatures.heightSet && popupFeatures.height > 0) ? popupFeatures.height : 650;
 jobject jcanvas = nullptr;
@@ -57,6 +60,7 @@ jobject jcanvas = nullptr;
 */
 
     //
+    fprintf(stderr, "JCEF: OnBeforePopup raised 3\n");
 jclass cls = env->GetObjectClass(handle_);
 if (cls != nullptr) {
   jmethodID mid = env->GetMethodID(
@@ -64,8 +68,9 @@ if (cls != nullptr) {
       "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
       "CefFrame;Ljava/lang/String;Ljava/lang/String;II)Ljava/awt/Canvas;");
   env->DeleteLocalRef(cls);
-
+fprintf(stderr, "JCEF: OnBeforePopup raised 5\n");
   if (mid != nullptr) {
+      fprintf(stderr, "JCEF: OnBeforePopup raised 6\n");
     jcanvas = env->CallObjectMethod(handle_, mid, jbrowser.get(), jframe.get(),
                                     jtargetUrl.get(), jtargetFrameName.get(),
                                     jwidth, jheight);
@@ -101,7 +106,7 @@ if (jcanvas != nullptr) {
     
     //
   //return (jreturn != JNI_FALSE);
-        return false;
+        return true;
 }
 
 void LifeSpanHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
