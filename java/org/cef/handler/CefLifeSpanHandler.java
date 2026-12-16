@@ -63,9 +63,5 @@ public interface CefLifeSpanHandler {
      */
     void onBeforeClose(CefBrowser browser);
 
-default java.awt.Canvas onBeforePopupWindow(CefBrowser browser, CefFrame frame,
-                                            String target_url, String target_frame_name,
-                                            int width, int height) {
-    return null; // null = default standalone CEF popup
-}
+
 }
