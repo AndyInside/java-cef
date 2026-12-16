@@ -63,17 +63,14 @@ JNI_CALL_METHOD(env, handle_, "onBeforePopupWindow",
                 Long, parent_handle, jbrowser.get(), jframe.get(),
                 jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
 
-    if (parent_handle != 0) {
-#if defined(OS_LINUX)
+   if (parent_handle != 0) {
   CefRect rect(0, 0, jwidth, jheight);
-  windowInfo.SetAsChild(static_cast<CefWindowHandle>(parent_handle), rect);
-#elif defined(OS_WIN)
-  RECT rect = {0, 0, jwidth, jheight};
-  windowInfo.SetAsChild(reinterpret_cast<HWND>(parent_handle), rect);
-#endif
+  windowInfo.SetAsChild(reinterpret_cast<CefWindowHandle>(parent_handle), rect);
+
   if (no_javascript_access) {
     *no_javascript_access = false;
   }
+}
     
     //
   //return (jreturn != JNI_FALSE);
