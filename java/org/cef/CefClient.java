@@ -548,6 +548,16 @@ public class CefClient extends CefClientHandler
             return lifeSpanHandler_.onBeforePopup(browser, frame, target_url, target_frame_name);
         return false;
     }
+       @Override
+public java.awt.Canvas onBeforePopupWindow(CefBrowser browser, CefFrame frame,
+                                           String target_url, String target_frame_name,
+                                           int width, int height) {
+    if (lifeSpanHandler_ != null && browser != null) {
+        return lifeSpanHandler_.onBeforePopupWindow(browser, frame, target_url,
+                                                    target_frame_name, width, height);
+    }
+    return null;
+}         
 
     @Override
     public void onAfterCreated(CefBrowser browser) {
