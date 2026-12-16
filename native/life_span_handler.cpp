@@ -41,13 +41,43 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
   ScopedJNIString jtargetFrameName(env, target_frame_name);
   jboolean jreturn = JNI_FALSE;
 
-  JNI_CALL_METHOD(env, handle_, "onBeforePopup",
+
+//
+    jint jwidth = (popupFeatures.widthSet && popupFeatures.width > 0) ? popupFeatures.width : 900;
+jint jheight = (popupFeatures.heightSet && popupFeatures.height > 0) ? popupFeatures.height : 650;
+jlong parent_handle = 0;
+    //
+
+    
+  /*JNI_CALL_METHOD(env, handle_, "onBeforePopup",
                   "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
                   "CefFrame;Ljava/lang/String;Ljava/lang/String;)Z",
                   Boolean, jreturn, jbrowser.get(), jframe.get(),
                   jtargetUrl.get(), jtargetFrameName.get());
+*/
 
-  return (jreturn != JNI_FALSE);
+    //
+JNI_CALL_METHOD(env, handle_, "onBeforePopupWindow",
+                "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
+                "CefFrame;Ljava/lang/String;Ljava/lang/String;II)J",
+                Long, parent_handle, jbrowser.get(), jframe.get(),
+                jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
+
+    if (parent_handle != 0) {
+#if defined(OS_LINUX)
+  CefRect rect(0, 0, jwidth, jheight);
+  windowInfo.SetAsChild(static_cast<CefWindowHandle>(parent_handle), rect);
+#elif defined(OS_WIN)
+  RECT rect = {0, 0, jwidth, jheight};
+  windowInfo.SetAsChild(reinterpret_cast<HWND>(parent_handle), rect);
+#endif
+  if (no_javascript_access) {
+    *no_javascript_access = false;
+  }
+    
+    //
+  //return (jreturn != JNI_FALSE);
+        return false;
 }
 
 void LifeSpanHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
