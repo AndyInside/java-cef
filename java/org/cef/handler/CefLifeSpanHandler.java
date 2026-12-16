@@ -62,4 +62,10 @@ public interface CefLifeSpanHandler {
      * @param browser The browser generating the event.
      */
     void onBeforeClose(CefBrowser browser);
+
+    default long onBeforePopupWindow(CefBrowser browser, CefFrame frame,
+                                 String target_url, String target_frame_name,
+                                 int width, int height) {
+    return 0L; // 0 = use default CEF standalone popup window
+}
 }
