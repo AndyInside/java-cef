@@ -59,6 +59,7 @@ import java.util.Vector;
 import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
+import org.cef.handler.CefLifeSpanHandlerAdapter;
 
 /**
  * Client that owns a browser and renderer.
@@ -893,4 +894,29 @@ public java.awt.Canvas onBeforePopupWindow(CefBrowser browser, CefFrame frame,
     public boolean getScreenInfo(CefBrowser arg0, CefScreenInfo arg1) {
         return false;
     }
+
+                /**
+ * Делегат для нативного OnBeforePopup.
+ * Пересылает вызов в LifeSpanHandler, если он поддерживает onBeforePopupWindow.
+ */
+public long onBeforePopupWindow(CefBrowser browser, CefFrame frame,
+                                String targetUrl, String targetFrameName,
+                                int width, int height) {
+    if (lifeSpanHandler_ instanceof CefLifeSpanHandlerAdapter) {
+        return ((CefLifeSpanHandlerAdapter) lifeSpanHandler_)
+                .onBeforePopupWindow(browser, frame,
+                        targetUrl, targetFrameName, width, height);
+    }
+    return 0L;
+}
+
+/**
+ * Делегат для нативного OnAfterCreated (popup).
+ */
+public void onAfterCreatedPopup(CefBrowser popupBrowser, long nativeHandle) {
+    if (lifeSpanHandler_ instanceof CefLifeSpanHandlerAdapter) {
+        ((CefLifeSpanHandlerAdapter) lifeSpanHandler_)
+                .onAfterCreatedPopup(popupBrowser, nativeHandle);
+    }
+}
 }
