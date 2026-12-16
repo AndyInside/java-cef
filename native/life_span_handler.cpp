@@ -57,12 +57,28 @@ jobject jcanvas = nullptr;
 */
 
     //
-JNI_CALL_METHOD(env, handle_, "onBeforePopupWindow",
-                "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
-                "CefFrame;Ljava/lang/String;Ljava/lang/String;II)Ljava/awt/Canvas;",
-                Object, jcanvas, jbrowser.get(), jframe.get(),
-                jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
+jclass cls = env->GetObjectClass(handle_);
+if (cls != nullptr) {
+  jmethodID mid = env->GetMethodID(
+      cls, "onBeforePopupWindow",
+      "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
+      "CefFrame;Ljava/lang/String;Ljava/lang/String;II)Ljava/awt/Canvas;");
+  env->DeleteLocalRef(cls);
 
+  if (mid != nullptr) {
+    jcanvas = env->CallObjectMethod(handle_, mid, jbrowser.get(), jframe.get(),
+                                    jtargetUrl.get(), jtargetFrameName.get(),
+                                    jwidth, jheight);
+  } else {
+    fprintf(stderr, "JCEF: onBeforePopupWindow method not found on handler\n");
+  }
+
+  if (env->ExceptionCheck()) {
+    env->ExceptionDescribe();
+    env->ExceptionClear();
+  }
+}
+    
 if (jcanvas != nullptr) {
   CefRect rect(0, 0, jwidth, jheight);
 #if defined(OS_WIN)
