@@ -39,7 +39,7 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
   jframe.SetTemporary();
   ScopedJNIString jtargetUrl(env, target_url);
   ScopedJNIString jtargetFrameName(env, target_frame_name);
-  jboolean jreturn = JNI_FALSE;
+  //jboolean jreturn = JNI_FALSE;
 
 
 //
