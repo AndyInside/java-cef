@@ -43,9 +43,9 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
 
 
 //
-    jint jwidth = (popupFeatures.widthSet && popupFeatures.width > 0) ? popupFeatures.width : 900;
+jint jwidth = (popupFeatures.widthSet && popupFeatures.width > 0) ? popupFeatures.width : 900;
 jint jheight = (popupFeatures.heightSet && popupFeatures.height > 0) ? popupFeatures.height : 650;
-jlong parent_handle = 0;
+jobject jcanvas = nullptr;
     //
 
     
@@ -59,16 +59,20 @@ jlong parent_handle = 0;
     //
 JNI_CALL_METHOD(env, handle_, "onBeforePopupWindow",
                 "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
-                "CefFrame;Ljava/lang/String;Ljava/lang/String;II)J",
-                Long, parent_handle, jbrowser.get(), jframe.get(),
+                "CefFrame;Ljava/lang/String;Ljava/lang/String;II)Ljava/awt/Canvas;",
+                Object, jcanvas, jbrowser.get(), jframe.get(),
                 jtargetUrl.get(), jtargetFrameName.get(), jwidth, jheight);
 
-   if (parent_handle != 0) {
-  CefRect rect(0, 0, jwidth, jheight);
-  windowInfo.SetAsChild(reinterpret_cast<CefWindowHandle>(parent_handle), rect);
+if (jcanvas != nullptr) {
+  CefWindowHandle parent_handle = GetWindowHandle(env, jcanvas);
+  env->DeleteLocalRef(jcanvas);
 
-  if (no_javascript_access) {
-    *no_javascript_access = false;
+  if (parent_handle != kNullWindowHandle) {
+    CefRect rect(0, 0, jwidth, jheight);
+    windowInfo.SetAsChild(parent_handle, rect);
+    if (no_javascript_access) {
+      *no_javascript_access = false;
+    }
   }
 }
     
