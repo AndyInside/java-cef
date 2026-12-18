@@ -221,7 +221,7 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
      * Returns the AWT component used as the native parent for a windowed browser, or null when the
      * browser is not windowed. Used by the native popup handler to host a popup in this browser.
      */
-    Component getNativeParentComponent() {
+    public Component getNativeParentComponent() {
         return null;
     }
 
