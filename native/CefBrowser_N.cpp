@@ -930,10 +930,23 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
             jboolean osr,
             jboolean transparent) {
   ScopedJNIEnv env;
+  
+  // If the browser was accepted as a popup host (LifeSpanHandler::OnBeforePopup)
+  // it is created by CEF as the popup browser, so cancel any queued
+  // application-side creation. This also covers browsers created with
+  // CefClient.createBrowser instead of CefClient.createPopupBrowser.
+  int external_creation = 0;
+  if (GetJNIFieldBoolean(env, browser_class, objs->jbrowser,
+                         "externalCreation_", &external_creation) &&
+      external_creation) {
+    return;
+  }
+  
   CefRefPtr<ClientHandler> clientHandler = GetCefFromJNIObject<ClientHandler>(
       env, objs->jclientHandler, "CefClientHandler");
   if (!clientHandler.get())
     return;
+  
 
   CefRefPtr<LifeSpanHandler> lifeSpanHandler =
       (LifeSpanHandler*)clientHandler->GetLifeSpanHandler().get();
