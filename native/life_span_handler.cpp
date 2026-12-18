@@ -133,6 +133,12 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
   pending.popup_id = popup_id;
   pending.jbrowser = jhostGlobal;
   pending_popups_.push_back(pending);
+  
+  // The popup browser is created by CEF, so the hosting browser must never
+  // create its own native browser. Mark it before returning so that a queued
+  // N_CreateBrowser is cancelled. This also covers browsers created with
+  // CefClient.createBrowser instead of CefClient.createPopupBrowser.
+  JNI_CALL_VOID_METHOD(env, jhost, "setExternalCreation", "(Z)V", JNI_TRUE);
 
   return false;
 }
