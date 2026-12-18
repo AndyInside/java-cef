@@ -67,9 +67,6 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
 
   JNI_CALL_METHOD(env, handle_, "onBeforePopup",
                   "(Lorg/cef/browser/CefBrowser;Lorg/cef/browser/"
-                  "CefFrame;Ljava/lang/String;Ljava/lang/String;)Z",
-                  Boolean, jreturn, jbrowser.get(), jframe.get(),
-                  jtargetUrl.get(), jtargetFrameName.get());
                   "CefFrame;Lorg/cef/handler/CefPopupFeatures;)"
                   "Lorg/cef/handler/CefPopupAction;",
                   Object, jaction, jbrowser.get(), jframe.get(), jfeatures.get());
