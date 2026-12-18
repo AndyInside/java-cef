@@ -99,8 +99,13 @@ bool LifeSpanHandler::OnBeforePopup(CefRefPtr<CefBrowser> browser,
   jint height = 0;
   JNI_CALL_METHOD(env, jcomponent, "getWidth", "()I", Int, width);
   JNI_CALL_METHOD(env, jcomponent, "getHeight", "()I", Int, height);
-  if (width <= 0 || height <= 0)
-    return false;
+  // The target component may not be laid out yet. CEF corrects the size later
+  // via WasResized, so fall back to a reasonable size instead of aborting
+  // hosting (which would open a separate popup window instead).
+  if (width <= 0)
+    width = 800;
+  if (height <= 0)
+    height = 600;
 
   CefRect rect(0, 0, width, height);
   CefWindowHandle parent = kNullWindowHandle;
