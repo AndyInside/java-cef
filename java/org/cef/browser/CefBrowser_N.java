@@ -50,6 +50,7 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
     private volatile boolean isClosed_ = false;
     private volatile boolean isClosing_ = false;
     private final CefBrowserSettings settings_;
+    private boolean externalCreation_ = false;
 
     protected CefBrowser_N(CefClient client, String url, CefRequestContext context,
             CefBrowser_N parent, Point inspectAt, CefBrowserSettings settings) {
@@ -190,13 +191,45 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
      */
     protected void createBrowser(CefClientHandler clientHandler, long windowHandle, String url,
             boolean osr, boolean transparent, Component canvas, CefRequestContext context) {
-        if (getNativeRef("CefBrowser") == 0 && !isPending_) {
+        
+                   // Popup-hosting browsers are created by CEF as the popup browser (see
+        // CefBrowserFactory.createPopup), so no native browser is created here. The native
+        // peer is bound from LifeSpanHandler::OnAfterCreated.
+        if (externalCreation_) return;
+
+            if (getNativeRef("CefBrowser") == 0 && !isPending_) {
             try {
                 N_CreateBrowser(clientHandler, windowHandle, url, osr, transparent, canvas, context,
                         settings_);
             } catch (UnsatisfiedLinkError err) {
                 err.printStackTrace();
             }
+        }
+    }
+
+    /**
+     * Marks this browser as created externally by CEF (as a popup) instead of by N_CreateBrowser.
+     * Used by CefBrowserFactory.createPopup.
+     */
+    void setExternalCreation(boolean external) {
+        externalCreation_ = external;
+    }
+
+    /**
+     * Returns the AWT component used as the native parent for a windowed browser, or null when the
+     * browser is not windowed. Used by the native popup handler to host a popup in this browser.
+     */
+    Component getNativeParentComponent() {
+        return null;
+    }
+
+    @Override
+    public int getOpenerIdentifier() {
+        try {
+            return N_GetOpenerIdentifier();
+        } catch (UnsatisfiedLinkError ule) {
+            ule.printStackTrace();
+            return -1;
         }
     }
 
@@ -842,6 +875,7 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
     private final native Vector<String> N_GetFrameNames();
     private final native int N_GetFrameCount();
     private final native boolean N_IsPopup();
+    private final native int N_GetOpenerIdentifier();
     private final native boolean N_HasDocument();
     private final native void N_ViewSource();
     private final native void N_GetSource(CefStringVisitor visitor);

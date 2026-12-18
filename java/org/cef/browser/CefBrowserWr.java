@@ -435,4 +435,9 @@ class CefBrowserWr extends CefBrowser_N {
         throw new UnsupportedOperationException(
                 "You can only get windowless framerate on OSR browser");
     }
+
+    @Override
+    Component getNativeParentComponent() {
+        return canvas_;
+    }
 }

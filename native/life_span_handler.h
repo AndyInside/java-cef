@@ -18,6 +18,7 @@
 class LifeSpanHandler : public CefLifeSpanHandler {
  public:
   LifeSpanHandler(JNIEnv* env, jobject handler);
+   ~LifeSpanHandler();
 
   // CefLifeSpanHandler methods:
   virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
@@ -34,6 +35,7 @@ class LifeSpanHandler : public CefLifeSpanHandler {
                              CefRefPtr<CefDictionaryValue>& extra_info,
                              bool* no_javascript_access) override;
   virtual void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
+  virtual void OnBeforePopupAborted(CefRefPtr<CefBrowser> browser, int popup_id) override;
   virtual bool DoClose(CefRefPtr<CefBrowser> browser) override;
   virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 
@@ -43,9 +45,14 @@ class LifeSpanHandler : public CefLifeSpanHandler {
   void unregisterJBrowser(jobject browser);
 
  protected:
-  ScopedJNIObjectGlobal handle_;
+ struct PendingPopup {
+    int opener_id;
+    int popup_id;
+    jobject jbrowser;
+  }; 
+ ScopedJNIObjectGlobal handle_;
   std::list<jobject> jbrowsers_;
-
+  std::list<PendingPopup> pending_popups_;
   // Include the default reference counting implementation.
   IMPLEMENT_REFCOUNTING(LifeSpanHandler);
 };

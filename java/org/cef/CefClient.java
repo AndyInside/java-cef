@@ -59,6 +59,8 @@ import java.util.Vector;
 import java.util.function.Consumer;
 
 import javax.swing.SwingUtilities;
+import org.cef.handler.CefPopupAction;
+import org.cef.handler.CefPopupFeatures;
 
 /**
  * Client that owns a browser and renderer.
@@ -148,6 +150,25 @@ public class CefClient extends CefClientHandler
             throw new IllegalStateException("Can't create browser. CefClient is disposed");
         return CefBrowserFactory.create(
                 this, url, isOffscreenRendered, isTransparent, context, settings);
+    }
+
+    /**
+     * Creates a windowed browser to host a popup requested by another browser. The native browser
+     * is created by CEF as the popup (which preserves the JavaScript {@code window.opener}
+     * relationship) rather than by {@code N_CreateBrowser}. Pass the returned browser to
+     * {@link org.cef.handler.CefPopupAction#hostIn(CefBrowser)} from
+     * {@link org.cef.handler.CefLifeSpanHandler#onBeforePopup(CefBrowser, CefFrame, CefPopupFeatures)}.
+     *
+     * @param url the URL the popup should navigate to; may be empty.
+     * @param context the request context to use, or null for the global context.
+     * @param settings browser settings, or null for defaults.
+     * @return a browser whose {@link CefBrowser#getUIComponent()} can be added to the tab.
+     */
+    public CefBrowser createPopupBrowser(
+            String url, CefRequestContext context, CefBrowserSettings settings) {
+        if (isDisposed_)
+            throw new IllegalStateException("Can't create browser. CefClient is disposed");
+        return CefBrowserFactory.createPopup(this, url, context, settings);
     }
 
     @Override
@@ -547,6 +568,21 @@ public class CefClient extends CefClientHandler
         if (lifeSpanHandler_ != null && browser != null)
             return lifeSpanHandler_.onBeforePopup(browser, frame, target_url, target_frame_name);
         return false;
+    }
+    @Override
+    public CefPopupAction onBeforePopup(
+            CefBrowser browser, CefFrame frame, CefPopupFeatures features) {
+        if (isDisposed_) return CefPopupAction.cancel();
+        if (lifeSpanHandler_ != null && browser != null)
+            return lifeSpanHandler_.onBeforePopup(browser, frame, features);
+        return CefPopupAction.createDefaultPopup();
+    }
+
+    @Override
+    public void onBeforePopupAborted(CefBrowser openerBrowser, int popupId) {
+        if (openerBrowser == null) return;
+        if (lifeSpanHandler_ != null)
+            lifeSpanHandler_.onBeforePopupAborted(openerBrowser, popupId);
     }
 
     @Override

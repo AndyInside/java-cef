@@ -17,4 +17,17 @@ public class CefBrowserFactory {
             return new CefBrowserOsr(client, url, isTransparent, context, settings);
         return new CefBrowserWr(client, url, context, settings);
     }
+
+    /**
+     * Creates a windowed browser whose native browser is created by CEF as a popup rather than by
+     * {@code N_CreateBrowser}. The returned browser must be passed to
+     * {@link org.cef.handler.CefPopupAction#hostIn(org.cef.browser.CefBrowser)} before the popup
+     * handler returns. The native browser is bound from {@code LifeSpanHandler::OnAfterCreated}.
+     */
+    public static CefBrowser createPopup(
+            CefClient client, String url, CefRequestContext context, CefBrowserSettings settings) {
+        CefBrowserWr browser = new CefBrowserWr(client, url, context, settings);
+        browser.setExternalCreation(true);
+        return browser;
+    }
 }

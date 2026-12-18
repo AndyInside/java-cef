@@ -68,6 +68,14 @@ Java_org_cef_browser_CefBrowser_1N_N_1AddDevToolsMessageObserver(JNIEnv*,
 
 /*
  * Class:     org_cef_browser_CefBrowser_N
+ * Method:    N_GetOpenerIdentifier
+ * Signature: ()I
+ */
+JNIEXPORT jint JNICALL
+Java_org_cef_browser_CefBrowser_1N_N_1GetOpenerIdentifier(JNIEnv*, jobject);
+
+/*
+ * Class:     org_cef_browser_CefBrowser_N
  * Method:    N_GetWindowHandle
  * Signature: (J)J
  */

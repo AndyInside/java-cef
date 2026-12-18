@@ -23,6 +23,36 @@ public interface CefLifeSpanHandler {
      */
     boolean onBeforePopup(
             CefBrowser browser, CefFrame frame, String target_url, String target_frame_name);
+/**
+     * Called on the IO thread before a new popup window is created.
+     *
+     * This overload reports additional popup information and lets the application request that
+     * CEF host the popup inside an existing windowed browser (which preserves the JavaScript
+     * {@code window.opener} relationship). The default implementation delegates to
+     * {@link #onBeforePopup(CefBrowser, CefFrame, String, String)}, so implementations that only
+     * override the legacy method keep working.
+     *
+     * @param browser The source (opener) of the popup request.
+     * @param frame The source of the popup request. Instance only valid within the scope of this
+     *         method.
+     * @param features Additional information about the requested popup.
+     * @return The requested action. Must not be null.
+     */
+    default CefPopupAction onBeforePopup(
+            CefBrowser browser, CefFrame frame, CefPopupFeatures features) {
+        return onBeforePopup(browser, frame, features.getTargetUrl(), features.getTargetFrameName())
+                ? CefPopupAction.cancel()
+                : CefPopupAction.createDefaultPopup();
+    }
+
+     /**
+     * Called if a pending popup is aborted before {@link #onAfterCreated} is called for the popup
+     * browser, for example because the opener browser was destroyed first.
+     *
+     * @param openerBrowser The browser that requested the popup.
+     * @param popupId The popup identifier, matching {@link CefPopupFeatures#getPopupId()}.
+     */
+    default void onBeforePopupAborted(CefBrowser openerBrowser, int popupId) {}
 
     /**
      * Handle creation of a new browser window.

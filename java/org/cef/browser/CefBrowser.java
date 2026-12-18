@@ -166,6 +166,13 @@ public interface CefBrowser {
     public boolean isPopup();
 
     /**
+     * Returns the identifier of the opener browser if this browser was created as a popup, or -1
+     * if this browser is not a popup or the opener is no longer available.
+     * @return the opener browser identifier, or -1.
+     */
+    public int getOpenerIdentifier();
+
+    /**
      * Tests if a document has been loaded in the browser.
      * @return true if a document has been loaded in the browser.
      */
