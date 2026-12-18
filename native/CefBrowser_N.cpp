@@ -930,7 +930,8 @@ void create(std::shared_ptr<JNIObjectsForCreate> objs,
             jboolean osr,
             jboolean transparent) {
   ScopedJNIEnv env;
-  
+  ScopedJNIClass browser_class(env, "org/cef/browser/CefBrowser_N");
+
   // If the browser was accepted as a popup host (LifeSpanHandler::OnBeforePopup)
   // it is created by CEF as the popup browser, so cancel any queued
   // application-side creation. This also covers browsers created with
