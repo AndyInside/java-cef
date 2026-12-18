@@ -437,7 +437,7 @@ class CefBrowserWr extends CefBrowser_N {
     }
 
     @Override
-    Component getNativeParentComponent() {
+    public Component getNativeParentComponent() {
         return canvas_;
     }
 }
