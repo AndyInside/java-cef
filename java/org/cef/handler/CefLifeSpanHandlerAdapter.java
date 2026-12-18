@@ -20,7 +20,18 @@ public abstract class CefLifeSpanHandlerAdapter implements CefLifeSpanHandler {
     }
 
     @Override
+    public CefPopupAction onBeforePopup(
+            CefBrowser browser, CefFrame frame, CefPopupFeatures features) {
+        return onBeforePopup(browser, frame, features.getTargetUrl(), features.getTargetFrameName())
+                ? CefPopupAction.cancel()
+                : CefPopupAction.createDefaultPopup();
+    }
+
+    @Override
     public void onAfterCreated(CefBrowser browser) {}
+
+    @Override
+    public void onBeforePopupAborted(CefBrowser openerBrowser, int popupId) {}
 
     @Override
     public void onAfterParentChanged(CefBrowser browser) {}
