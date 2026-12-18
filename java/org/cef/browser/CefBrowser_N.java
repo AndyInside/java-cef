@@ -214,9 +214,11 @@ abstract class CefBrowser_N extends CefNativeAdapter implements CefBrowser {
 
     /**
      * Marks this browser as created externally by CEF (as a popup) instead of by N_CreateBrowser.
-     * Used by CefBrowserFactory.createPopup.
+     * Used by CefBrowserFactory.createPopup and set from native code when the browser is accepted
+     * as a popup host (see CefPopupAction.hostIn). While set, createBrowserIfRequired ignores
+     * external creation.
      */
-    void setExternalCreation(boolean external) {
+    public void setExternalCreation(boolean external) {
         externalCreation_ = external;
     }
 
